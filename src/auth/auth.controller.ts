@@ -7,8 +7,11 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @MessagePattern({ cmd: 'login' })
-  async login(@Payload() data: any) {
-    const user = await this.authService.validateUser(data.email, data.password);
+  async login(@Payload() data: { email?: string; password?: string }) {
+    const user = await this.authService.validateUser(
+      data.email || '',
+      data.password || '',
+    );
     if (user) {
       return this.authService.login(user);
     }
@@ -16,12 +19,12 @@ export class AuthController {
   }
 
   @MessagePattern({ cmd: 'register' })
-  async register(@Payload() userData: any) {
+  async register(@Payload() userData: Record<string, unknown>) {
     return this.authService.register(userData);
   }
 
   @MessagePattern({ cmd: 'get_profile' })
-  async getProfile(@Payload() data: any) {
-    return this.authService.findById(data.userId);
+  async getProfile(@Payload() data: { userId?: string }) {
+    return this.authService.findById(data.userId || '');
   }
 }

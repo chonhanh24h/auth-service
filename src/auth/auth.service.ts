@@ -10,16 +10,23 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async validateUser(email: string, pass: string): Promise<any> {
+  async validateUser(
+    email: string,
+    pass: string,
+  ): Promise<Record<string, unknown> | null> {
     const user = await this.usersService.findOne(email);
     if (user && user.password && (await bcrypt.compare(pass, user.password))) {
-      const { password, ...result } = user.toObject();
-      return result;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { password, ...result } = user.toObject() as Record<
+        string,
+        unknown
+      >;
+      return result as Record<string, unknown>;
     }
     return null;
   }
 
-  async login(user: any) {
+  login(user: { email?: string; _id?: string; [key: string]: unknown }) {
     const payload = { email: user.email, sub: user._id };
     return {
       access_token: this.jwtService.sign(payload),
@@ -27,7 +34,7 @@ export class AuthService {
     };
   }
 
-  async register(userData: any) {
+  async register(userData: Record<string, unknown>) {
     return this.usersService.create(userData);
   }
 
