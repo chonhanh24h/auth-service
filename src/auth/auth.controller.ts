@@ -23,8 +23,8 @@ export class AuthController {
     return this.authService.register(userData);
   }
 
-  @MessagePattern({ cmd: 'get_profile' })
-  async getProfile(@Payload() data: { userId?: string }) {
-    return this.authService.findById(data.userId || '');
+  @MessagePattern({ cmd: 'request-register-otp' })
+  async requestRegisterOtp(@Payload() data: { email: string }) {
+    return this.authService.sendOtp(data.email);
   }
 }
