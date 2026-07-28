@@ -5,7 +5,15 @@ import * as bcrypt from 'bcryptjs';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { randomInt, createHash } from 'crypto';
-import { REGISTER_OTP_PREFIX, REGISTER_OTP_TTL } from './auth.const';
+import { AuthMessage } from './auth.enums';
+import {
+  REGISTER_OTP_PREFIX,
+  REGISTER_OTP_TTL,
+  NOTIFICATION_SERVICE_NAME,
+  REGISTER_OTP_REQUESTED_EVENT,
+  OTP_MIN,
+  OTP_MAX,
+} from './auth.consts';
 import { ClientProxy } from '@nestjs/microservices';
 
 @Injectable()
@@ -14,7 +22,7 @@ export class AuthService {
     private usersService: UsersService,
     private jwtService: JwtService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
-    @Inject('NOTIFICATION_SERVICE') private readonly client: ClientProxy,
+    @Inject(NOTIFICATION_SERVICE_NAME) private readonly client: ClientProxy,
   ) {}
 
   async validateUser(
@@ -52,10 +60,10 @@ export class AuthService {
   async sendOtp(email: string) {
     const user = await this.usersService.findOne(email);
     if (user) {
-      throw new Error('Email đã tồn tại');
+      throw new Error(AuthMessage.EMAIL_EXISTS);
     }
 
-    const otp = randomInt(1000, 9999).toString();
+    const otp = randomInt(OTP_MIN, OTP_MAX).toString();
     const hashOtp = createHash('sha256')
       .update(`${otp}${process.env.REQUEST_REGISTER_OTP_SECRET}`)
       .digest('hex');
@@ -65,8 +73,8 @@ export class AuthService {
       REGISTER_OTP_TTL,
     );
     console.log('send otp to', email, otp);
-    this.client.emit('register_otp_requested', { email, otp });
-    return { message: 'Mã OTP đã được gửi đến email của bạn' };
+    this.client.emit(REGISTER_OTP_REQUESTED_EVENT, { email, otp });
+    return { message: AuthMessage.OTP_SENT };
   }
 
   async verifyRegisterOtp(email: string, otp: string) {
@@ -74,15 +82,15 @@ export class AuthService {
       `${REGISTER_OTP_PREFIX}:${email}`,
     );
     if (!hashOtp) {
-      throw new Error('Mã OTP đã hết hạn');
+      throw new Error(AuthMessage.OTP_EXPIRED);
     }
     const hashOtpVerify = createHash('sha256')
       .update(`${otp}${process.env.REQUEST_REGISTER_OTP_SECRET}`)
       .digest('hex');
     if (hashOtp !== hashOtpVerify) {
-      throw new Error('Mã OTP không chính xác');
+      throw new Error(AuthMessage.OTP_INCORRECT);
     }
     await this.cacheManager.del(`${REGISTER_OTP_PREFIX}:${email}`);
-    return { message: 'Xác thực OTP thành công' };
+    return { message: AuthMessage.OTP_VERIFIED };
   }
 }
