@@ -8,14 +8,7 @@ export class AuthController {
 
   @MessagePattern({ cmd: 'login' })
   async login(@Payload() data: { email?: string; password?: string }) {
-    const user = await this.authService.validateUser(
-      data.email || '',
-      data.password || '',
-    );
-    if (user) {
-      return this.authService.login(user);
-    }
-    return { error: 'Invalid credentials' };
+    return this.authService.login(data);
   }
 
   @MessagePattern({ cmd: 'register' })
