@@ -5,6 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { LoggerModule } from './common/logger/logger.module';
 
 import { CacheModule } from '@nestjs/cache-manager';
 import { createKeyv } from '@keyv/redis';
@@ -14,6 +15,7 @@ import { createKeyv } from '@keyv/redis';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    LoggerModule.forRoot('auth-service'),
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],

@@ -8,6 +8,7 @@ import { LocalStrategy } from './local.strategy';
 import { JwtStrategy } from './jwt.strategy';
 import { AuthController } from './auth.controller';
 import { ClientsModule, Transport } from '@nestjs/microservices';
+import { TracingClientSerializer } from '../../common/tracing/tracing-client.serializer';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
           options: {
             host: configService.get<string>('NOTIFICATION_SERVICE_HOST'),
             port: configService.get<number>('NOTIFICATION_SERVICE_PORT'),
+            serializer: new TracingClientSerializer(),
           },
         }),
         inject: [ConfigService],
